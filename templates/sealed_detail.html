@@ -70,7 +70,8 @@
   {% endif %}
   {% set qty_total = item.quantity or 1 %}
   {% set qty_sold = item.quantity_sold or 0 %}
-  {% set qty_avail = qty_total - qty_sold %}
+  {% set qty_traded = item.quantity_traded or 0 %}
+  {% set qty_avail = qty_total - qty_sold - qty_traded %}
   <div class="detail-row">
     <span class="detail-label">Cantidad total</span>
     <span class="detail-value">{{ qty_total }}</span>
@@ -79,6 +80,12 @@
   <div class="detail-row">
     <span class="detail-label">Vendidas</span>
     <span class="detail-value" style="color:#60a5fa">{{ qty_sold }}</span>
+  </div>
+  {% endif %}
+  {% if qty_traded > 0 %}
+  <div class="detail-row">
+    <span class="detail-label">Entregadas en trade</span>
+    <span class="detail-value" style="color:#C9961A">{{ qty_traded }}</span>
   </div>
   {% endif %}
   <div class="detail-row">

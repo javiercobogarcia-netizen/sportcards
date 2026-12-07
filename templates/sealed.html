@@ -60,8 +60,8 @@ const TYPE_LABELS = {
   collector_box: 'Collector Box', tin: 'Tin', mega_box: 'Mega Box',
   hanger: 'Hanger Box', case: 'Case', other: 'Otro'
 };
-const STATUS_LABELS = { sealed: 'Sellado', opened: 'Abierto', sold: 'Vendido' };
-const STATUS_COLORS = { sealed: '#4ade80', opened: '#f59e0b', sold: '#60a5fa' };
+const STATUS_LABELS = { sealed: 'Sellado', opened: 'Abierto', sold: 'Vendido', traded: 'Trasteado' };
+const STATUS_COLORS = { sealed: '#4ade80', opened: '#f59e0b', sold: '#60a5fa', traded: '#C9961A' };
 
 function setFilter(btn, status) {
   document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
@@ -105,9 +105,12 @@ async function loadItems() {
     const typeLabel = TYPE_LABELS[item.product_type] || item.product_type || '';
     const statusColor = STATUS_COLORS[item.status] || '#888';
     const statusLabel = STATUS_LABELS[item.status] || item.status;
-    const qtySold = item.quantity_sold || 0;
-    const qtyAvail = (item.quantity || 1) - qtySold;
+    const qtyTraded = item.quantity_traded || 0;
+    const qtyAvail = item.quantity_available !== undefined
+      ? item.quantity_available
+      : (item.quantity || 1) - (item.quantity_sold || 0) - qtyTraded;
     const qty = item.quantity > 1 ? ` <span style="color:#888;font-size:12px">(${qtyAvail}/${item.quantity} disp.)</span>` : '';
+    const tradedTag = qtyTraded ? ` <span class="badge" style="background:#C9961A22;color:#C9961A">⇄ ${qtyTraded} en trade</span>` : '';
 
     let priceHtml = '';
     if (item.status === 'sold' && item.sale_price && item.purchase_price) {
@@ -126,7 +129,7 @@ async function loadItems() {
         <div class="card-meta">${[item.year, item.brand, typeLabel].filter(Boolean).join(' · ')}</div>
         <div style="margin-bottom:4px">
           <span class="badge" style="background:${statusColor}22;color:${statusColor}">${statusLabel}</span>
-          ${item.sport ? `<span class="badge badge-graded">${item.sport}</span>` : ''}
+          ${item.sport ? `<span class="badge badge-graded">${item.sport}</span>` : ''}${tradedTag}
         </div>
         ${priceHtml}
       </div>

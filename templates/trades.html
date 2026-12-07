@@ -180,6 +180,62 @@
 .new-card-form { display: none; }
 .new-card-form.open { display: block; }
 
+/* TIPO DE PIEZA */
+.kind-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+  margin-right: 4px;
+  vertical-align: middle;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.kind-card { background: #5b5bd622; color: #8f8ff0; }
+.kind-sealed { background: #C9961A22; color: #C9961A; }
+
+.kind-switch { display: flex; gap: 8px; margin-bottom: 12px; }
+.kind-btn {
+  flex: 1;
+  padding: 7px;
+  border-radius: 8px;
+  border: 1.5px solid #333;
+  background: #111;
+  color: #888;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.kind-btn.active { background: #1c1810; border-color: #C9961A; color: #C9961A; }
+
+/* REPARTO DE COSTE */
+.cost-split {
+  display: none;
+  background: #0f1320;
+  border: 1px solid #262b3d;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.cost-split.on { display: block; }
+.cost-split-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #8f8ff0;
+  margin-bottom: 8px;
+}
+.cost-split-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  padding: 3px 0;
+}
+.cost-split-row span:last-child { color: #fff; font-weight: 600; white-space: nowrap; }
+.cost-split-note { font-size: 11px; color: #666; margin-top: 8px; line-height: 1.4; }
+
 /* PROFIT CARD */
 .profit-card {
   background: #111;
@@ -219,13 +275,13 @@
     <!-- CARTAS QUE ENTREGO -->
     <div class="trade-section trade-section-give">
       <div class="trade-section-title">
-        <span>&#128228; Cartas que entrego</span>
+        <span>&#128228; Lo que entrego</span>
         <span class="trade-section-total">Total: <span id="give-total">0.00 &#8364;</span></span>
       </div>
       <!-- Buscador multi-selecci&#243;n -->
       <div class="card-picker" style="position:relative">
         <div class="card-picker-search">
-          <input type="text" id="give-search" placeholder="Buscar carta de mi colecci&#243;n..." autocomplete="off" oninput="filterCards('give')" onfocus="filterCards('give')" onblur="hideResults('give', 200)">
+          <input type="text" id="give-search" placeholder="Buscar carta o sellado que entrego..." autocomplete="off" oninput="filterCards('give')" onfocus="filterCards('give')" onblur="hideResults('give', 200)">
         </div>
         <div id="give-results" class="card-picker-results"></div>
       </div>
@@ -235,19 +291,19 @@
     <!-- CARTAS QUE RECIBO -->
     <div class="trade-section trade-section-receive">
       <div class="trade-section-title">
-        <span>&#128229; Cartas que recibo</span>
+        <span>&#128229; Lo que recibo</span>
         <span class="trade-section-total">Total: <span id="receive-total">0.00 &#8364;</span></span>
       </div>
       <div class="receive-tabs">
-        <button class="receive-tab active" id="tab-collection" onclick="switchReceiveTab('collection')">&#128218; De mi colecci&#243;n</button>
-        <button class="receive-tab" id="tab-new" onclick="switchReceiveTab('new')">&#43; Nueva carta</button>
+        <button class="receive-tab active" id="tab-collection" onclick="switchReceiveTab('collection')">&#128218; De mi inventario</button>
+        <button class="receive-tab" id="tab-new" onclick="switchReceiveTab('new')">&#43; Nueva pieza</button>
       </div>
 
       <!-- Buscador colecci&#243;n (recibir) -->
       <div id="receive-collection-picker">
         <div class="card-picker" style="position:relative">
           <div class="card-picker-search">
-            <input type="text" id="receive-search" placeholder="Buscar carta que recibo..." autocomplete="off" oninput="filterCards('receive')" onfocus="filterCards('receive')" onblur="hideResults('receive', 200)">
+            <input type="text" id="receive-search" placeholder="Buscar carta o sellado que recibo..." autocomplete="off" oninput="filterCards('receive')" onfocus="filterCards('receive')" onblur="hideResults('receive', 200)">
           </div>
           <div id="receive-results" class="card-picker-results"></div>
         </div>
@@ -256,9 +312,13 @@
 
       <!-- Alta nueva carta -->
       <div id="receive-new-form" class="new-card-form">
+        <div class="kind-switch">
+          <button type="button" class="kind-btn active" id="kind-card" onclick="switchNewKind('card')">&#127183; Carta</button>
+          <button type="button" class="kind-btn" id="kind-sealed" onclick="switchNewKind('sealed')">&#128230; Sellado</button>
+        </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Jugador *</label>
+            <label id="lbl-new-player">Jugador *</label>
             <input type="text" id="new-player" placeholder="Nombre del jugador" oninput="updateNewCardReceive()">
           </div>
           <div class="form-group">
@@ -268,7 +328,7 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Set / Colecci&#243;n</label>
+            <label id="lbl-new-set">Set / Colecci&#243;n</label>
             <input type="text" id="new-set" placeholder="Panini Mosaic...">
           </div>
           <div class="form-group">
@@ -280,6 +340,9 @@
         <div id="new-ebay-result" style="font-size:12px;color:#4ade80;margin-top:6px"></div>
       </div>
     </div>
+
+    <!-- COSTE QUE HEREDA LO RECIBIDO -->
+    <div id="cost-split" class="cost-split"></div>
 
     <!-- BENEFICIO -->
     <div class="profit-card">
@@ -307,52 +370,105 @@
 </nav>
 
 <script>
-let ownedCards = [];
-let giveSelected = [];    // [{card_id, player, value}]
-let receiveSelected = []; // [{card_id, player, value, is_new}]
-let newCardReceive = { player: '', year: '', set: '', value: 0 };
+const TYPE_LABELS = {
+  hobby_box: 'Hobby Box', blaster: 'Blaster Box', fat_pack: 'Fat Pack',
+  collector_box: 'Collector Box', tin: 'Tin', mega_box: 'Mega Box',
+  hanger: 'Hanger Box', case: 'Case', other: 'Otro'
+};
+
+let inventory = [];       // cartas + material sellado, en una sola lista
+let giveSelected = [];    // [{key, kind, card_id, sealed_id, player, value}]
+let receiveSelected = []; // idem + {is_new}
+let newCardReceive = { player: '', year: '', set: '', value: 0, kind: 'card' };
 let receiveTab = 'collection';
 
+async function loadInventory() {
+  const [rc, rs] = await Promise.all([
+    fetch('/api/cards?status=owned'),
+    fetch('/api/sealed')
+  ]);
+  const cards = rc.ok ? await rc.json() : [];
+  const sealed = rs.ok ? await rs.json() : [];
+
+  const deCartas = cards.map(c => ({
+    key: 'card-' + c.id,
+    kind: 'card',
+    card_id: c.id,
+    sealed_id: null,
+    name: c.player || 'Sin nombre',
+    meta: [c.year, c.set_name, c.team].filter(Boolean).join(' &#183; '),
+    description: c.set_name || '',
+    value: c.purchase_price || c.market_price || 0
+  }));
+
+  // Solo el sellado del que todav&#237;a queda stock
+  const deSellado = sealed
+    .filter(s => (s.quantity_available !== undefined
+        ? s.quantity_available
+        : (s.quantity || 1) - (s.quantity_sold || 0) - (s.quantity_traded || 0)) > 0)
+    .map(s => {
+      const disp = s.quantity_available !== undefined
+        ? s.quantity_available
+        : (s.quantity || 1) - (s.quantity_sold || 0) - (s.quantity_traded || 0);
+      const tipo = TYPE_LABELS[s.product_type] || s.product_type || '';
+      return {
+        key: 'sealed-' + s.id,
+        kind: 'sealed',
+        card_id: null,
+        sealed_id: s.id,
+        name: s.name || 'Sellado',
+        meta: [s.year, s.brand, tipo, disp > 1 ? disp + ' disp.' : null]
+                .filter(Boolean).join(' &#183; '),
+        description: [s.brand, tipo].filter(Boolean).join(' '),
+        value: s.purchase_price || s.market_price || 0
+      };
+    });
+
+  inventory = [...deCartas, ...deSellado];
+}
+
 async function init() {
-  const r = await fetch('/api/cards?status=owned');
-  ownedCards = await r.json();
+  await loadInventory();
   loadTrades();
 }
 
 // ========== BUSCADOR MULTI-SELECCION ==========
 
+function selectedList(side) {
+  return side === 'give' ? giveSelected : receiveSelected.filter(c => !c.is_new);
+}
+
 function filterCards(side) {
   const query = document.getElementById(side + '-search').value.trim().toLowerCase();
   const resultsEl = document.getElementById(side + '-results');
+  const selectedKeys = selectedList(side).map(c => c.key);
 
-  const selected = side === 'give' ? giveSelected : receiveSelected.filter(c => !c.is_new);
-  const selectedIds = selected.map(c => c.card_id);
-
-  let filtered = ownedCards;
+  let filtered = inventory;
   if (query) {
-    filtered = ownedCards.filter(c =>
-      (c.player || '').toLowerCase().includes(query) ||
-      (c.set_name || '').toLowerCase().includes(query) ||
-      (c.team || '').toLowerCase().includes(query)
+    filtered = inventory.filter(it =>
+      it.name.toLowerCase().includes(query) ||
+      (it.meta || '').toLowerCase().includes(query)
     );
   }
 
   if (!filtered.length) {
-    resultsEl.innerHTML = '<div class="picker-no-results">No se encontraron cartas</div>';
+    resultsEl.innerHTML = '<div class="picker-no-results">Nada encontrado en cartas ni en sellado</div>';
     resultsEl.classList.add('open');
     return;
   }
 
-  resultsEl.innerHTML = filtered.slice(0, 12).map(c => {
-    const alreadyAdded = selectedIds.includes(c.id);
-    const price = c.purchase_price ? c.purchase_price.toFixed(2) + ' &#8364;' : '&#8212;';
-    const meta = [c.year, c.set_name, c.team].filter(Boolean).join(' &#183; ');
-    return `<div class="picker-result-item ${alreadyAdded ? 'already-added' : ''}" onmousedown="selectCard('${side}', ${c.id})">
+  resultsEl.innerHTML = filtered.slice(0, 15).map(it => {
+    const yaEsta = selectedKeys.includes(it.key);
+    const price = it.value ? it.value.toFixed(2) + ' &#8364;' : '&#8212;';
+    const icono = it.kind === 'sealed'
+      ? '<span class="kind-tag kind-sealed">&#128230; Sellado</span>'
+      : '<span class="kind-tag kind-card">&#127183; Carta</span>';
+    return `<div class="picker-result-item ${yaEsta ? 'already-added' : ''}" onmousedown="selectCard('${side}', '${it.key}')">
       <div>
-        <div class="picker-result-name">${c.player}</div>
-        ${meta ? `<div class="picker-result-meta">${meta}</div>` : ''}
+        <div class="picker-result-name">${icono} ${it.name}</div>
+        ${it.meta ? `<div class="picker-result-meta">${it.meta}</div>` : ''}
       </div>
-      <div class="picker-result-price">${alreadyAdded ? '&#10003;' : price}</div>
+      <div class="picker-result-price">${yaEsta ? '&#10003;' : price}</div>
     </div>`;
   }).join('');
   resultsEl.classList.add('open');
@@ -365,50 +481,57 @@ function hideResults(side, delay) {
   }, delay);
 }
 
-function selectCard(side, cardId) {
-  const card = ownedCards.find(c => c.id === cardId);
-  if (!card) return;
+function selectCard(side, key) {
+  const it = inventory.find(x => x.key === key);
+  if (!it) return;
 
-  if (side === 'give') {
-    if (giveSelected.find(c => c.card_id === cardId)) return;
-    giveSelected.push({ card_id: card.id, player: card.player, value: card.purchase_price || 0, set_name: card.set_name || '' });
-    document.getElementById('give-search').value = '';
-    document.getElementById('give-results').classList.remove('open');
-    renderChips('give');
-  } else {
-    if (receiveSelected.find(c => !c.is_new && c.card_id === cardId)) return;
-    receiveSelected.push({ card_id: card.id, player: card.player, value: card.purchase_price || 0, set_name: card.set_name || '', is_new: false });
-    document.getElementById('receive-search').value = '';
-    document.getElementById('receive-results').classList.remove('open');
-    renderChips('receive');
-  }
+  const elegido = {
+    key: it.key,
+    kind: it.kind,
+    item_type: it.kind,
+    card_id: it.card_id,
+    sealed_id: it.sealed_id,
+    player: it.name,
+    description: it.description,
+    set_name: it.description,
+    value: it.value || 0,
+    is_new: false
+  };
+
+  const lista = side === 'give' ? giveSelected : receiveSelected;
+  if (lista.find(c => !c.is_new && c.key === it.key)) return;
+  lista.push(elegido);
+
+  document.getElementById(side + '-search').value = '';
+  document.getElementById(side + '-results').classList.remove('open');
+  renderChips(side);
   updateTotals();
 }
 
 function renderChips(side) {
-  const items = side === 'give' ? giveSelected : receiveSelected.filter(c => !c.is_new);
+  const items = selectedList(side);
   const chipsEl = document.getElementById(side + '-chips');
-  chipsEl.innerHTML = items.map((c, i) => {
+  chipsEl.innerHTML = items.map(c => {
     const price = c.value ? c.value.toFixed(2) + ' &#8364;' : '&#8212;';
+    const icono = c.kind === 'sealed' ? '&#128230;' : '&#127183;';
     return `<div class="card-chip">
       <div>
-        <span class="card-chip-name">${c.player}</span>
+        <span class="card-chip-name">${icono} ${c.player}</span>
         ${c.set_name ? `<span style="color:#666;font-size:11px"> &#183; ${c.set_name}</span>` : ''}
         <span class="card-chip-price"> ${price}</span>
       </div>
-      <button class="card-chip-remove" onmousedown="removeChip('${side}', ${c.card_id})" title="Quitar">&times;</button>
+      <button class="card-chip-remove" onmousedown="removeChip('${side}', '${c.key}')" title="Quitar">&times;</button>
     </div>`;
   }).join('');
 }
 
-function removeChip(side, cardId) {
+function removeChip(side, key) {
   if (side === 'give') {
-    giveSelected = giveSelected.filter(c => c.card_id !== cardId);
-    renderChips('give');
+    giveSelected = giveSelected.filter(c => c.key !== key);
   } else {
-    receiveSelected = receiveSelected.filter(c => c.is_new || c.card_id !== cardId);
-    renderChips('receive');
+    receiveSelected = receiveSelected.filter(c => c.is_new || c.key !== key);
   }
+  renderChips(side);
   updateTotals();
 }
 
@@ -420,6 +543,18 @@ function switchReceiveTab(tab) {
   document.getElementById('tab-new').classList.toggle('active', tab === 'new');
   document.getElementById('receive-collection-picker').style.display = tab === 'collection' ? '' : 'none';
   document.getElementById('receive-new-form').classList.toggle('open', tab === 'new');
+}
+
+function switchNewKind(kind) {
+  newCardReceive.kind = kind;
+  document.getElementById('kind-card').classList.toggle('active', kind === 'card');
+  document.getElementById('kind-sealed').classList.toggle('active', kind === 'sealed');
+  const esSellado = kind === 'sealed';
+  document.getElementById('lbl-new-player').textContent = esSellado ? 'Producto *' : 'Jugador *';
+  document.getElementById('new-player').placeholder = esSellado
+    ? 'Ej. Hobby Box Prizm Basketball' : 'Nombre del jugador';
+  document.getElementById('lbl-new-set').textContent = esSellado ? 'Marca / Tipo' : 'Set / Colección';
+  document.getElementById('new-set').placeholder = esSellado ? 'Panini &#183; Hobby Box' : 'Panini Mosaic...';
 }
 
 function updateNewCardReceive() {
@@ -445,7 +580,7 @@ async function searchEbayNew() {
     if (r.ok && data.average) {
       document.getElementById('new-value').value = data.average.toFixed(2);
       newCardReceive.value = data.average;
-      document.getElementById('new-ebay-result').textContent = '&#9989; eBay: ' + data.average.toFixed(2) + ' &#8364; (' + data.samples + ' ventas)';
+      document.getElementById('new-ebay-result').textContent = '\u2705 eBay: ' + data.average.toFixed(2) + ' \u20AC (' + data.samples + ' ventas)';
       updateTotals();
     } else {
       document.getElementById('new-ebay-result').textContent = 'Sin resultados. Introduce el valor manualmente.';
@@ -453,24 +588,73 @@ async function searchEbayNew() {
   } catch(e) {
     document.getElementById('new-ebay-result').textContent = 'Error al conectar con eBay.';
   }
-  btn.textContent = '&#128269; Buscar precio en eBay';
+  btn.textContent = '\uD83D\uDD0D Buscar precio en eBay';
   btn.disabled = false;
 }
 
 // ========== TOTALES ==========
 
+// Lo que recibo, tal y como se va a guardar
+function piezasRecibidas() {
+  const items = selectedList('receive').map(c => ({
+    player: c.player, value: c.value || 0, kind: c.kind
+  }));
+  if (receiveTab === 'new' && newCardReceive.player) {
+    items.push({
+      player: newCardReceive.player,
+      value: newCardReceive.value || 0,
+      kind: newCardReceive.kind
+    });
+  }
+  return items;
+}
+
+// Mismo reparto que hace el servidor: proporcional al valor, o a partes iguales
+function repartoCoste(entregado, recibidos) {
+  if (!recibidos.length) return [];
+  const base = recibidos.reduce((s, r) => s + (r.value || 0), 0);
+  let costes = base > 0
+    ? recibidos.map(r => entregado * ((r.value || 0) / base))
+    : recibidos.map(() => entregado / recibidos.length);
+  costes = costes.map(x => Math.round(x * 100) / 100);
+  const desfase = Math.round((entregado - costes.reduce((a, b) => a + b, 0)) * 100) / 100;
+  if (costes.length && desfase) {
+    costes[costes.length - 1] = Math.round((costes[costes.length - 1] + desfase) * 100) / 100;
+  }
+  return costes;
+}
+
 function updateTotals() {
   const giveTotal = giveSelected.reduce((s, c) => s + (c.value || 0), 0);
-
-  let receiveTotal = receiveSelected.filter(c => !c.is_new).reduce((s, c) => s + (c.value || 0), 0);
-  if (receiveTab === 'new') receiveTotal += newCardReceive.value || 0;
+  const recibidos = piezasRecibidas();
+  const receiveTotal = recibidos.reduce((s, c) => s + (c.value || 0), 0);
 
   const profit = receiveTotal - giveTotal;
-  document.getElementById('give-total').textContent = giveTotal.toFixed(2) + ' &#8364;';
-  document.getElementById('receive-total').textContent = receiveTotal.toFixed(2) + ' &#8364;';
+  document.getElementById('give-total').textContent = giveTotal.toFixed(2) + ' \u20AC';
+  document.getElementById('receive-total').textContent = receiveTotal.toFixed(2) + ' \u20AC';
   const el = document.getElementById('trade-profit');
-  el.textContent = (profit >= 0 ? '+' : '') + profit.toFixed(2) + ' &#8364;';
+  el.textContent = (profit >= 0 ? '+' : '') + profit.toFixed(2) + ' \u20AC';
   el.style.color = profit >= 0 ? '#4ade80' : '#f87171';
+
+  // Reparto del coste entregado entre lo recibido
+  const splitEl = document.getElementById('cost-split');
+  if (!recibidos.length || giveTotal <= 0) {
+    splitEl.classList.remove('on');
+    splitEl.innerHTML = '';
+    return;
+  }
+  const costes = repartoCoste(giveTotal, recibidos);
+  const base = recibidos.reduce((s, r) => s + (r.value || 0), 0);
+  splitEl.innerHTML =
+    `<div class="cost-split-title">&#128181; Precio de compra que hereda lo que recibo</div>` +
+    recibidos.map((r, i) => {
+      const icono = r.kind === 'sealed' ? '&#128230;' : '&#127183;';
+      return `<div class="cost-split-row"><span>${icono} ${r.player}</span><span>${costes[i].toFixed(2)} &#8364;</span></div>`;
+    }).join('') +
+    `<div class="cost-split-note">Se reparten los ${giveTotal.toFixed(2)} &#8364; que entrego` +
+    (base > 0 ? ' en proporci&#243;n al valor de cada pieza.' : ' a partes iguales (no hay valores).') +
+    `</div>`;
+  splitEl.classList.add('on');
 }
 
 // ========== MODAL ==========
@@ -478,7 +662,7 @@ function updateTotals() {
 function showNewTrade() {
   giveSelected = [];
   receiveSelected = [];
-  newCardReceive = { player: '', year: '', set: '', value: 0 };
+  newCardReceive = { player: '', year: '', set: '', value: 0, kind: 'card' };
   document.getElementById('give-chips').innerHTML = '';
   document.getElementById('receive-chips').innerHTML = '';
   document.getElementById('give-search').value = '';
@@ -494,6 +678,8 @@ function showNewTrade() {
   document.getElementById('t-counterpart').value = '';
   document.getElementById('t-notes').value = '';
   document.getElementById('trade-alert').innerHTML = '';
+  document.getElementById('cost-split').classList.remove('on');
+  switchNewKind('card');
   switchReceiveTab('collection');
   updateTotals();
   document.getElementById('trade-modal').style.display = 'block';
@@ -511,21 +697,30 @@ async function saveTrade() {
   const alertEl = document.getElementById('trade-alert');
   alertEl.innerHTML = '';
 
-  const give = giveSelected.filter(c => c.card_id);
+  const give = giveSelected
+    .filter(c => c.card_id || c.sealed_id)
+    .map(c => ({ card_id: c.card_id, sealed_id: c.sealed_id, item_type: c.item_type,
+                 player: c.player, description: c.description, value: c.value }));
 
-  let receive = receiveSelected.filter(c => !c.is_new);
+  let receive = receiveSelected
+    .filter(c => !c.is_new)
+    .map(c => ({ card_id: c.card_id, sealed_id: c.sealed_id, item_type: c.item_type,
+                 player: c.player, description: c.description, value: c.value }));
+
   if (receiveTab === 'new' && newCardReceive.player) {
     receive.push({
       player: newCardReceive.player,
       description: document.getElementById('new-set').value.trim(),
+      year: parseInt(document.getElementById('new-year').value) || null,
       value: newCardReceive.value,
+      item_type: newCardReceive.kind,
       card_id: null,
-      is_new: true
+      sealed_id: null
     });
   }
 
   if (!give.length && !receive.length) {
-    alertEl.innerHTML = '<div class="alert alert-error">A&#241;ade al menos una carta al trade</div>';
+    alertEl.innerHTML = '<div class="alert alert-error">A&#241;ade al menos una carta o una caja al trade</div>';
     return;
   }
 
@@ -548,8 +743,7 @@ async function saveTrade() {
   }
   hideNewTrade();
   loadTrades();
-  const r2 = await fetch('/api/cards?status=owned');
-  ownedCards = await r2.json();
+  await loadInventory();
 }
 
 // ========== LISTA DE TRADES ==========
@@ -575,12 +769,12 @@ async function loadTrades() {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <div>
           <div style="font-size:11px;font-weight:700;color:#f87171;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px">Entrego</div>
-          ${giveList.map(c => `<div style="font-size:13px;margin-bottom:3px">${c.player || c.description || '&#8212;'} <span style="color:#888;font-size:12px">${c.value ? c.value.toFixed(2)+'&#8364;' : ''}</span></div>`).join('')}
+          ${giveList.map(c => `<div style="font-size:13px;margin-bottom:3px">${c.item_type === 'sealed' ? '&#128230; ' : ''}${c.player || c.description || '&#8212;'} <span style="color:#888;font-size:12px">${c.value ? c.value.toFixed(2)+'&#8364;' : ''}</span></div>`).join('')}
           <div style="font-size:12px;color:#f87171;margin-top:4px;font-weight:600">${(t.give_value||0).toFixed(2)} &#8364;</div>
         </div>
         <div>
           <div style="font-size:11px;font-weight:700;color:#4ade80;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.5px">Recibo</div>
-          ${receiveList.map(c => `<div style="font-size:13px;margin-bottom:3px">${c.player || c.description || '&#8212;'} <span style="color:#888;font-size:12px">${c.value ? c.value.toFixed(2)+'&#8364;' : ''}</span></div>`).join('')}
+          ${receiveList.map(c => `<div style="font-size:13px;margin-bottom:3px">${c.item_type === 'sealed' ? '&#128230; ' : ''}${c.player || c.description || '&#8212;'} <span style="color:#888;font-size:12px">${c.value ? c.value.toFixed(2)+'&#8364;' : ''}</span>${c.assigned_cost ? `<span style="color:#8f8ff0;font-size:11px"> &#183; coste ${c.assigned_cost.toFixed(2)}&#8364;</span>` : ''}</div>`).join('')}
           <div style="font-size:12px;color:#4ade80;margin-top:4px;font-weight:600">${(t.receive_value||0).toFixed(2)} &#8364;</div>
         </div>
       </div>

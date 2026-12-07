@@ -34,6 +34,8 @@ def _seed_if_empty(conn):
                 photo TEXT,
                 notes TEXT,
                 quantity_sold INTEGER DEFAULT 0,
+                quantity_traded INTEGER DEFAULT 0,
+                traded_in_trade_id INTEGER,
                 created_at TEXT DEFAULT (datetime('now')),
                 FOREIGN KEY (user_id) REFERENCES users(id)
             );
@@ -108,10 +110,13 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             trade_id INTEGER NOT NULL,
             card_id INTEGER,
+            sealed_id INTEGER,
+            item_type TEXT DEFAULT 'card',
             direction TEXT NOT NULL,
             player TEXT,
             description TEXT,
             value REAL,
+            assigned_cost REAL,
             FOREIGN KEY (trade_id) REFERENCES trades(id),
             FOREIGN KEY (card_id) REFERENCES cards(id)
         );
@@ -122,6 +127,11 @@ def init_db():
         'ALTER TABLE cards ADD COLUMN personal_collection INTEGER DEFAULT 0',
         'ALTER TABLE cards ADD COLUMN traded_in_trade_id INTEGER',
         'ALTER TABLE cards ADD COLUMN cert_number TEXT',
+        # Un trade puede incluir material sellado, no solo cartas
+        'ALTER TABLE trade_cards ADD COLUMN sealed_id INTEGER',
+        "ALTER TABLE trade_cards ADD COLUMN item_type TEXT DEFAULT 'card'",
+        # Coste que hereda cada pieza recibida, repartido desde lo que entrego
+        'ALTER TABLE trade_cards ADD COLUMN assigned_cost REAL',
     ]
     for sql in migrations:
         try:
@@ -503,18 +513,35 @@ def init_sealed_table():
             photo TEXT,
             notes TEXT,
             quantity_sold INTEGER DEFAULT 0,
+            quantity_traded INTEGER DEFAULT 0,
+            traded_in_trade_id INTEGER,
             created_at TEXT DEFAULT (datetime('now')),
             FOREIGN KEY (user_id) REFERENCES users(id)
         )
     ''')
-    # Migración: añadir columna si no existe
-    try:
-        conn.execute('ALTER TABLE sealed_products ADD COLUMN quantity_sold INTEGER DEFAULT 0')
-        conn.commit()
-    except Exception:
-        pass
+    # Migraciones: añadir columnas que falten en bases de datos antiguas
+    for sql in [
+        'ALTER TABLE sealed_products ADD COLUMN quantity_sold INTEGER DEFAULT 0',
+        'ALTER TABLE sealed_products ADD COLUMN quantity_traded INTEGER DEFAULT 0',
+        'ALTER TABLE sealed_products ADD COLUMN traded_in_trade_id INTEGER',
+    ]:
+        try:
+            conn.execute(sql)
+            conn.commit()
+        except Exception:
+            pass
     conn.commit()
     conn.close()
+
+def _con_disponibles(item):
+    """Añade cuántas unidades quedan: total menos vendidas menos trasteadas."""
+    if not item:
+        return item
+    total = item.get('quantity') or 1
+    item['quantity_available'] = max(
+        0, total - (item.get('quantity_sold') or 0) - (item.get('quantity_traded') or 0))
+    return item
+
 
 def get_all_sealed(user_id=None, status=None):
     init_sealed_table()
@@ -532,7 +559,7 @@ def get_all_sealed(user_id=None, status=None):
     c.execute(query, params)
     rows = c.fetchall()
     conn.close()
-    return [dict(r) for r in rows]
+    return [_con_disponibles(dict(r)) for r in rows]
 
 def get_sealed(sealed_id, user_id=None):
     init_sealed_table()
@@ -544,7 +571,7 @@ def get_sealed(sealed_id, user_id=None):
         c.execute('SELECT * FROM sealed_products WHERE id=?', (sealed_id,))
     row = c.fetchone()
     conn.close()
-    return dict(row) if row else None
+    return _con_disponibles(dict(row)) if row else None
 
 def create_sealed(data, user_id=1):
     init_sealed_table()
@@ -593,18 +620,20 @@ def sell_sealed_unit(sealed_id, sale_price, sale_date=None):
     init_sealed_table()
     conn = get_db()
     c = conn.cursor()
-    c.execute('SELECT quantity, quantity_sold FROM sealed_products WHERE id=?', (sealed_id,))
+    c.execute('SELECT quantity, quantity_sold, quantity_traded FROM sealed_products WHERE id=?',
+              (sealed_id,))
     row = c.fetchone()
     if not row:
         conn.close()
         return None
     qty = row['quantity'] or 1
     qty_sold = row['quantity_sold'] or 0
-    if qty_sold >= qty:
+    qty_traded = row['quantity_traded'] or 0
+    if qty_sold + qty_traded >= qty:
         conn.close()
         return None  # ya no queda stock
     new_sold = qty_sold + 1
-    new_status = 'sold' if new_sold >= qty else 'opened'
+    new_status = 'sold' if new_sold + qty_traded >= qty else 'opened'
     c.execute('''UPDATE sealed_products
                  SET quantity_sold=?, sale_price=?, sale_date=?, status=?
                  WHERE id=?''',
@@ -633,10 +662,11 @@ def get_sealed_stats(user_id=None):
     c.execute(f'''
         SELECT
             COUNT(*) as total,
-            SUM(COALESCE(quantity,1) - COALESCE(quantity_sold,0)) as sealed_count,
+            SUM(COALESCE(quantity,1) - COALESCE(quantity_sold,0) - COALESCE(quantity_traded,0)) as sealed_count,
             SUM(COALESCE(quantity_sold,0)) as sold_count,
+            SUM(COALESCE(quantity_traded,0)) as traded_count,
             SUM(COALESCE(purchase_price,0) * COALESCE(quantity,1)) as total_invested,
-            SUM(COALESCE(market_price, purchase_price, 0) * (COALESCE(quantity,1) - COALESCE(quantity_sold,0))) as current_value,
+            SUM(COALESCE(market_price, purchase_price, 0) * (COALESCE(quantity,1) - COALESCE(quantity_sold,0) - COALESCE(quantity_traded,0))) as current_value,
             SUM((COALESCE(sale_price,0) - COALESCE(purchase_price,0)) * COALESCE(quantity_sold,0)) as profit
         FROM sealed_products {where}
     ''', params)
@@ -646,32 +676,133 @@ def get_sealed_stats(user_id=None):
 
 # --- Trades ---
 
+def _trade_sealed_unit(c, sealed_id, trade_id):
+    """Da salida a una unidad de material sellado por un trade.
+    Devuelve True si había stock disponible."""
+    c.execute('SELECT quantity, quantity_sold, quantity_traded FROM sealed_products WHERE id=?',
+              (sealed_id,))
+    row = c.fetchone()
+    if not row:
+        return False
+    qty = row['quantity'] or 1
+    fuera = (row['quantity_sold'] or 0) + (row['quantity_traded'] or 0)
+    if fuera >= qty:
+        return False  # ya no queda stock
+    nuevas_trade = (row['quantity_traded'] or 0) + 1
+    quedan = qty - (row['quantity_sold'] or 0) - nuevas_trade
+    nuevo_estado = 'traded' if quedan <= 0 else 'sealed'
+    c.execute('''UPDATE sealed_products
+                 SET quantity_traded=?, status=?, traded_in_trade_id=?
+                 WHERE id=?''',
+              (nuevas_trade, nuevo_estado, trade_id, sealed_id))
+    return True
+
+
+def _insert_trade_item(c, trade_id, item, direction, assigned_cost=None):
+    """Inserta una línea del trade. Acepta cartas (card_id) y sellado (sealed_id)."""
+    sealed_id = item.get('sealed_id')
+    card_id = item.get('card_id')
+    item_type = item.get('item_type') or ('sealed' if sealed_id else 'card')
+    c.execute('''
+        INSERT INTO trade_cards
+            (trade_id, card_id, sealed_id, item_type, direction, player, description,
+             value, assigned_cost)
+        VALUES (?,?,?,?,?,?,?,?,?)
+    ''', (trade_id, card_id, sealed_id, item_type, direction,
+          item.get('player'), item.get('description'), item.get('value'), assigned_cost))
+    return card_id, sealed_id, item_type
+
+
+def _reparte_coste(entregado, recibidos):
+    """Reparte el coste de lo entregado entre lo recibido.
+    En proporción al valor de cada pieza; a partes iguales si no hay valores."""
+    if not recibidos:
+        return []
+    base = sum(float(r.get('value') or 0) for r in recibidos)
+    if base > 0:
+        costes = [entregado * (float(r.get('value') or 0) / base) for r in recibidos]
+    else:
+        costes = [entregado / len(recibidos)] * len(recibidos)
+    costes = [round(x, 2) for x in costes]
+    # El redondeo se ajusta en la última pieza para que la suma cuadre al céntimo
+    desfase = round(entregado - sum(costes), 2)
+    if costes and desfase:
+        costes[-1] = round(costes[-1] + desfase, 2)
+    return costes
+
+
+def _alta_recibido(c, item, coste, trade_id, trade_date, user_id):
+    """Da de alta en el inventario una pieza recibida que aún no existe."""
+    if (item.get('item_type') or 'card') == 'sealed':
+        c.execute('''
+            INSERT INTO sealed_products
+                (user_id, name, sport, year, brand, product_type, quantity,
+                 purchase_price, purchase_date, market_price, status, notes)
+            VALUES (?,?,?,?,?,?,1,?,?,?, 'sealed', ?)
+        ''', (user_id, item.get('player'), item.get('sport'), item.get('year'),
+              item.get('description'), item.get('product_type') or 'other',
+              coste, trade_date, item.get('value'),
+              f'Recibido en trade #{trade_id}'))
+        return 'sealed', c.lastrowid
+    c.execute('''
+        INSERT INTO cards
+            (user_id, player, year, sport, team, set_name, purchase_price, purchase_date,
+             market_price, status, notes, traded_in_trade_id)
+        VALUES (?,?,?,?,?,?,?,?,?, 'owned', ?, ?)
+    ''', (user_id, item.get('player'), item.get('year'), item.get('sport'),
+          item.get('team'), item.get('description'), coste, trade_date,
+          item.get('value'), f'Recibido en trade #{trade_id}', trade_id))
+    return 'card', c.lastrowid
+
+
 def create_trade(data, user_id=1):
     conn = get_db()
     c = conn.cursor()
+    trade_date = data.get('trade_date')
     c.execute('''
         INSERT INTO trades (user_id, trade_date, notes, counterpart)
         VALUES (?, ?, ?, ?)
-    ''', (user_id, data.get('trade_date'), data.get('notes'), data.get('counterpart')))
+    ''', (user_id, trade_date, data.get('notes'), data.get('counterpart')))
     trade_id = c.lastrowid
 
-    for card in data.get('give', []):
-        card_id = card.get('card_id')
-        value = card.get('value')
-        c.execute('''
-            INSERT INTO trade_cards (trade_id, card_id, direction, player, description, value)
-            VALUES (?, ?, 'give', ?, ?, ?)
-        ''', (trade_id, card_id, card.get('player'), card.get('description'), value))
-        if card_id:
+    # Lo que entrego sale de mi inventario
+    entregado = 0.0
+    for item in data.get('give', []):
+        card_id, sealed_id, item_type = _insert_trade_item(c, trade_id, item, 'give')
+        entregado += float(item.get('value') or 0)
+        if item_type == 'sealed' and sealed_id:
+            _trade_sealed_unit(c, sealed_id, trade_id)
+        elif card_id:
             c.execute("UPDATE cards SET status='traded', traded_in_trade_id=? WHERE id=?",
                       (trade_id, card_id))
 
-    for card in data.get('receive', []):
-        card_id = card.get('card_id')
-        c.execute('''
-            INSERT INTO trade_cards (trade_id, card_id, direction, player, description, value)
-            VALUES (?, ?, 'receive', ?, ?, ?)
-        ''', (trade_id, card_id, card.get('player'), card.get('description'), card.get('value')))
+    # Lo que recibo hereda como precio de compra el coste de lo entregado,
+    # repartido en proporción a su valor
+    recibidos = data.get('receive', [])
+    costes = _reparte_coste(entregado, recibidos)
+    for item, coste in zip(recibidos, costes):
+        item_type = item.get('item_type') or ('sealed' if item.get('sealed_id') else 'card')
+        card_id = item.get('card_id')
+        sealed_id = item.get('sealed_id')
+
+        if not card_id and not sealed_id:
+            # Pieza nueva: entra en el inventario con ese coste
+            kind, new_id = _alta_recibido(c, item, coste, trade_id, trade_date, user_id)
+            if kind == 'sealed':
+                item = {**item, 'sealed_id': new_id, 'item_type': 'sealed'}
+            else:
+                item = {**item, 'card_id': new_id, 'item_type': 'card'}
+        elif item_type == 'sealed' and sealed_id:
+            c.execute('''UPDATE sealed_products
+                         SET purchase_price=?, purchase_date=COALESCE(purchase_date, ?)
+                         WHERE id=?''', (coste, trade_date, sealed_id))
+        elif card_id:
+            c.execute('''UPDATE cards
+                         SET purchase_price=?, purchase_date=COALESCE(purchase_date, ?),
+                             status='owned'
+                         WHERE id=?''', (coste, trade_date, card_id))
+
+        _insert_trade_item(c, trade_id, item, 'receive', assigned_cost=coste)
 
     conn.commit()
     conn.close()
