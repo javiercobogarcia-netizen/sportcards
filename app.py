@@ -569,6 +569,32 @@ def api_export():
     path, filename = export_collection(cards)
     return send_file(path, as_attachment=True, download_name=filename)
 
+@app.route('/api/backup')
+@login_required
+def api_backup():
+    """Descarga una copia de seguridad de toda la base de datos.
+
+    Usa el backup propio de SQLite en vez de copiar el fichero: así la copia
+    es coherente aunque alguien esté escribiendo en ese momento.
+    Solo para el propietario: el fichero contiene los datos de todos los usuarios.
+    """
+    if current_user_id() != 1:
+        return jsonify({'error': 'Solo el propietario puede descargar la copia de seguridad'}), 403
+    import sqlite3, tempfile
+    from database import DB_PATH
+    destino = os.path.join(tempfile.gettempdir(), 'sportcards-backup.db')
+    origen = sqlite3.connect(DB_PATH)
+    copia = sqlite3.connect(destino)
+    try:
+        with copia:
+            origen.backup(copia)
+    finally:
+        copia.close()
+        origen.close()
+    nombre = 'sportcards-%s.db' % datetime.now().strftime('%Y-%m-%d-%H%M')
+    return send_file(destino, as_attachment=True, download_name=nombre,
+                     mimetype='application/octet-stream')
+
 @app.route('/api/export/pdf')
 @login_required
 def api_export_pdf():
