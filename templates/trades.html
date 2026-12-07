@@ -210,6 +210,43 @@
 }
 .kind-btn.active { background: #1c1810; border-color: #C9961A; color: #C9961A; }
 
+/* ALTA DE PIEZAS NUEVAS */
+.alta-botones { display: flex; flex-direction: column; gap: 8px; }
+.alta-btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1.5px solid #333;
+  background: #111;
+  color: #ccc;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.alta-btn:active { transform: scale(0.98); }
+.alta-destacado { border-color: #2a4a2a; background: #0f1a0f; color: #4ade80; }
+.alta-estado { font-size: 13px; color: #888; margin-top: 10px; text-align: center; min-height: 0; }
+.alta-estado.error { color: #f87171; }
+
+.alta-ficha {
+  display: none;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #1f2a1f;
+}
+.alta-ficha.on { display: block; }
+.alta-cabecera { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.alta-miniatura {
+  width: 46px; height: 62px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #333;
+}
+.alta-acciones { display: flex; gap: 8px; margin-top: 12px; }
+.alta-acciones .btn { margin: 0; }
+
 /* REPARTO DE COSTE */
 .cost-split {
   display: none;
@@ -299,7 +336,7 @@
         <button class="receive-tab" id="tab-new" onclick="switchReceiveTab('new')">&#43; Nueva pieza</button>
       </div>
 
-      <!-- Buscador colecci&#243;n (recibir) -->
+      <!-- Buscador inventario (recibir) -->
       <div id="receive-collection-picker">
         <div class="card-picker" style="position:relative">
           <div class="card-picker-search">
@@ -307,39 +344,57 @@
           </div>
           <div id="receive-results" class="card-picker-results"></div>
         </div>
-        <div id="receive-chips" class="card-chips"></div>
       </div>
 
-      <!-- Alta nueva carta -->
+      <!-- Alta de piezas nuevas, una a una -->
       <div id="receive-new-form" class="new-card-form">
-        <div class="kind-switch">
-          <button type="button" class="kind-btn active" id="kind-card" onclick="switchNewKind('card')">&#127183; Carta</button>
-          <button type="button" class="kind-btn" id="kind-sealed" onclick="switchNewKind('sealed')">&#128230; Sellado</button>
+        <div id="alta-botones" class="alta-botones">
+          <button type="button" class="alta-btn alta-destacado" onclick="pideFoto('card')">&#128247; A&#241;adir carta con foto</button>
+          <button type="button" class="alta-btn alta-destacado" onclick="pideFoto('sealed')">&#128230; A&#241;adir sellado con foto</button>
+          <button type="button" class="alta-btn" onclick="abreFicha('card', null)">&#9999;&#65039; Escribirla a mano</button>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label id="lbl-new-player">Jugador *</label>
-            <input type="text" id="new-player" placeholder="Nombre del jugador" oninput="updateNewCardReceive()">
+        <div id="alta-estado" class="alta-estado"></div>
+
+        <!-- Ficha de la pieza antes de a&#241;adirla -->
+        <div id="alta-ficha" class="alta-ficha">
+          <div class="alta-cabecera">
+            <img id="alta-foto" class="alta-miniatura" alt="" style="display:none">
+            <span class="kind-tag" id="alta-tipo"></span>
           </div>
-          <div class="form-group">
-            <label>A&#241;o</label>
-            <input type="text" id="new-year" placeholder="2024">
+          <div class="form-row">
+            <div class="form-group">
+              <label id="lbl-new-player">Jugador *</label>
+              <input type="text" id="new-player" placeholder="Nombre del jugador">
+            </div>
+            <div class="form-group">
+              <label>A&#241;o</label>
+              <input type="text" id="new-year" placeholder="2024">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label id="lbl-new-set">Set / Colecci&#243;n</label>
+              <input type="text" id="new-set" placeholder="Panini Mosaic...">
+            </div>
+            <div class="form-group">
+              <label>Valor estimado (&#8364;)</label>
+              <input type="number" id="new-value" placeholder="0.00" step="0.01" min="0">
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btn-ebay" style="font-size:13px;margin-top:4px" onclick="searchEbayNew()">&#128269; Buscar precio en eBay</button>
+          <div id="new-ebay-result" style="font-size:12px;color:#4ade80;margin-top:6px"></div>
+          <div class="alta-acciones">
+            <button type="button" class="btn btn-secondary" onclick="cancelaAlta()">Cancelar</button>
+            <button type="button" class="btn btn-primary" onclick="confirmaAlta()">A&#241;adir al trade</button>
           </div>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label id="lbl-new-set">Set / Colecci&#243;n</label>
-            <input type="text" id="new-set" placeholder="Panini Mosaic...">
-          </div>
-          <div class="form-group">
-            <label>Valor estimado (&#8364;)</label>
-            <input type="number" id="new-value" placeholder="0.00" step="0.01" min="0" oninput="updateNewCardReceive()">
-          </div>
-        </div>
-        <button type="button" class="btn btn-secondary" style="font-size:13px;margin-top:4px" onclick="searchEbayNew()">&#128269; Buscar precio en eBay</button>
-        <div id="new-ebay-result" style="font-size:12px;color:#4ade80;margin-top:6px"></div>
       </div>
+
+      <!-- Piezas recibidas, vengan de donde vengan -->
+      <div id="receive-chips" class="card-chips"></div>
     </div>
+
+    <input type="file" id="alta-file" accept="image/*" style="display:none" onchange="subeFoto(this)">
 
     <!-- COSTE QUE HEREDA LO RECIBIDO -->
     <div id="cost-split" class="cost-split"></div>
@@ -379,8 +434,9 @@ const TYPE_LABELS = {
 let inventory = [];       // cartas + material sellado, en una sola lista
 let giveSelected = [];    // [{key, kind, card_id, sealed_id, player, value}]
 let receiveSelected = []; // idem + {is_new}
-let newCardReceive = { player: '', year: '', set: '', value: 0, kind: 'card' };
 let receiveTab = 'collection';
+let nuevaSeq = 0;          // para dar clave única a cada pieza nueva
+let altaActual = null;     // pieza que se está dando de alta ahora mismo
 
 async function loadInventory() {
   const [rc, rs] = await Promise.all([
@@ -435,7 +491,7 @@ async function init() {
 // ========== BUSCADOR MULTI-SELECCION ==========
 
 function selectedList(side) {
-  return side === 'give' ? giveSelected : receiveSelected.filter(c => !c.is_new);
+  return side === 'give' ? giveSelected : receiveSelected;
 }
 
 function filterCards(side) {
@@ -514,9 +570,11 @@ function renderChips(side) {
   chipsEl.innerHTML = items.map(c => {
     const price = c.value ? c.value.toFixed(2) + ' &#8364;' : '&#8212;';
     const icono = c.kind === 'sealed' ? '&#128230;' : '&#127183;';
+    const foto = (c.photo_front || c.photo) ? '&#128247; ' : '';
+    const nueva = c.is_new ? '<span style="color:#4ade80;font-size:10px;font-weight:700"> NUEVA</span>' : '';
     return `<div class="card-chip">
       <div>
-        <span class="card-chip-name">${icono} ${c.player}</span>
+        <span class="card-chip-name">${icono} ${foto}${c.player}</span>${nueva}
         ${c.set_name ? `<span style="color:#666;font-size:11px"> &#183; ${c.set_name}</span>` : ''}
         <span class="card-chip-price"> ${price}</span>
       </div>
@@ -529,7 +587,7 @@ function removeChip(side, key) {
   if (side === 'give') {
     giveSelected = giveSelected.filter(c => c.key !== key);
   } else {
-    receiveSelected = receiveSelected.filter(c => c.is_new || c.key !== key);
+    receiveSelected = receiveSelected.filter(c => c.key !== key);
   }
   renderChips(side);
   updateTotals();
@@ -545,30 +603,145 @@ function switchReceiveTab(tab) {
   document.getElementById('receive-new-form').classList.toggle('open', tab === 'new');
 }
 
-function switchNewKind(kind) {
-  newCardReceive.kind = kind;
-  document.getElementById('kind-card').classList.toggle('active', kind === 'card');
-  document.getElementById('kind-sealed').classList.toggle('active', kind === 'sealed');
+const ETIQUETA_TIPO = {
+  card:   '<span class="kind-tag kind-card">\uD83C\uDCCF Carta</span>',
+  sealed: '<span class="kind-tag kind-sealed">\uD83D\uDCE6 Sellado</span>'
+};
+
+function ponEtiquetas(kind) {
   const esSellado = kind === 'sealed';
   document.getElementById('lbl-new-player').textContent = esSellado ? 'Producto *' : 'Jugador *';
   document.getElementById('new-player').placeholder = esSellado
     ? 'Ej. Hobby Box Prizm Basketball' : 'Nombre del jugador';
-  document.getElementById('lbl-new-set').textContent = esSellado ? 'Marca / Tipo' : 'Set / Colección';
-  document.getElementById('new-set').placeholder = esSellado ? 'Panini &#183; Hobby Box' : 'Panini Mosaic...';
+  document.getElementById('lbl-new-set').textContent = esSellado ? 'Marca / Tipo' : 'Set / Colecci\u00f3n';
+  document.getElementById('new-set').placeholder = esSellado ? 'Panini \u00b7 Hobby Box' : 'Panini Mosaic...';
+  document.getElementById('alta-tipo').innerHTML = ETIQUETA_TIPO[kind] || '';
+  // El precio de eBay solo tiene sentido para cartas
+  document.getElementById('btn-ebay').style.display = esSellado ? 'none' : '';
 }
 
-function updateNewCardReceive() {
-  newCardReceive.player = (document.getElementById('new-player').value || '').trim();
-  newCardReceive.value = parseFloat(document.getElementById('new-value').value) || 0;
+function dice(texto, esError) {
+  const el = document.getElementById('alta-estado');
+  el.textContent = texto || '';
+  el.classList.toggle('error', !!esError);
+}
+
+// Abre el selector de fotos (en el m\u00f3vil, c\u00e1mara o carrete)
+function pideFoto(kind) {
+  altaActual = { kind: kind, datos: {} };
+  dice('');
+  const input = document.getElementById('alta-file');
+  input.value = '';
+  input.click();
+}
+
+// Sube la foto y deja que Gemini identifique la pieza
+async function subeFoto(input) {
+  const file = input.files && input.files[0];
+  if (!file || !altaActual) return;
+  const esSellado = altaActual.kind === 'sealed';
+
+  document.getElementById('alta-botones').style.display = 'none';
+  dice(esSellado ? 'Identificando el producto\u2026' : 'Identificando la carta\u2026');
+
+  const fd = new FormData();
+  fd.append(esSellado ? 'photo' : 'front', file);
+
+  try {
+    const r = await fetch(esSellado ? '/api/identify-sealed' : '/api/identify',
+                          { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) {
+      document.getElementById('alta-botones').style.display = '';
+      dice(data.error || 'No se ha podido identificar. Pru\u00e9balo a mano.', true);
+      return;
+    }
+    dice('');
+    abreFicha(altaActual.kind, data);
+  } catch (e) {
+    document.getElementById('alta-botones').style.display = '';
+    dice('Fallo de conexi\u00f3n al identificar. Pru\u00e9balo a mano.', true);
+  }
+}
+
+// Muestra la ficha, rellena con lo que haya identificado (o vac\u00eda, si es a mano)
+function abreFicha(kind, data) {
+  data = data || {};
+  altaActual = { kind: kind, datos: data };
+  ponEtiquetas(kind);
+
+  const esSellado = kind === 'sealed';
+  document.getElementById('new-player').value = (esSellado ? data.name : data.player) || '';
+  document.getElementById('new-year').value   = data.year || '';
+  document.getElementById('new-set').value    = (esSellado ? data.brand : data.set_name) || '';
+  document.getElementById('new-value').value  = data.market_price ? Number(data.market_price).toFixed(2) : '';
+  document.getElementById('new-ebay-result').textContent = data.market_price
+    ? '\u2705 Precio estimado por eBay: ' + Number(data.market_price).toFixed(2) + ' \u20AC' : '';
+
+  const foto = data.photo_front || data.photo;
+  const img = document.getElementById('alta-foto');
+  if (foto) { img.src = '/' + foto; img.style.display = ''; } else { img.style.display = 'none'; }
+
+  document.getElementById('alta-botones').style.display = 'none';
+  document.getElementById('alta-ficha').classList.add('on');
+}
+
+function cancelaAlta() {
+  altaActual = null;
+  document.getElementById('alta-ficha').classList.remove('on');
+  document.getElementById('alta-botones').style.display = '';
+  dice('');
+}
+
+// Mete la pieza en el trade y deja todo listo para la siguiente
+function confirmaAlta() {
+  if (!altaActual) return;
+  const nombre = (document.getElementById('new-player').value || '').trim();
+  if (!nombre) {
+    dice(altaActual.kind === 'sealed' ? 'Pon el nombre del producto.' : 'Pon el nombre del jugador.', true);
+    return;
+  }
+  const d = altaActual.datos || {};
+  nuevaSeq += 1;
+  receiveSelected.push({
+    key: 'nueva-' + nuevaSeq,
+    kind: altaActual.kind,
+    item_type: altaActual.kind,
+    is_new: true,
+    card_id: null,
+    sealed_id: null,
+    player: nombre,
+    description: (document.getElementById('new-set').value || '').trim(),
+    set_name: (document.getElementById('new-set').value || '').trim(),
+    year: parseInt(document.getElementById('new-year').value) || null,
+    value: parseFloat(document.getElementById('new-value').value) || 0,
+    // lo que haya sacado Gemini de la foto, para que la carta nazca completa
+    sport: d.sport || null,
+    team: d.team || null,
+    card_number: d.card_number || null,
+    numbering: d.numbering || null,
+    variant: d.variant || null,
+    graded: d.graded ? 1 : 0,
+    grading_company: d.grading_company || null,
+    grade: d.grade || null,
+    product_type: d.product_type || null,
+    photo_front: d.photo_front || null,
+    photo_back: d.photo_back || null,
+    photo: d.photo || null
+  });
+
+  cancelaAlta();
+  renderChips('receive');
   updateTotals();
 }
 
 async function searchEbayNew() {
   const player = document.getElementById('new-player').value.trim();
   const set = document.getElementById('new-set').value.trim();
-  if (!player) { alert('Introduce el jugador primero'); return; }
-  const btn = document.querySelector('#receive-new-form .btn');
-  btn.textContent = 'Buscando...';
+  if (!player) { dice('Pon antes el nombre.', true); return; }
+  const btn = document.getElementById('btn-ebay');
+  const texto = btn.textContent;
+  btn.textContent = 'Buscando\u2026';
   btn.disabled = true;
   try {
     const r = await fetch('/api/ebay-search', {
@@ -579,16 +752,15 @@ async function searchEbayNew() {
     const data = await r.json();
     if (r.ok && data.average) {
       document.getElementById('new-value').value = data.average.toFixed(2);
-      newCardReceive.value = data.average;
-      document.getElementById('new-ebay-result').textContent = '\u2705 eBay: ' + data.average.toFixed(2) + ' \u20AC (' + data.samples + ' ventas)';
-      updateTotals();
+      document.getElementById('new-ebay-result').textContent =
+        '\u2705 eBay: ' + data.average.toFixed(2) + ' \u20AC (' + data.samples + ' ventas)';
     } else {
-      document.getElementById('new-ebay-result').textContent = 'Sin resultados. Introduce el valor manualmente.';
+      document.getElementById('new-ebay-result').textContent = 'Sin resultados. Pon el valor a mano.';
     }
   } catch(e) {
     document.getElementById('new-ebay-result').textContent = 'Error al conectar con eBay.';
   }
-  btn.textContent = '\uD83D\uDD0D Buscar precio en eBay';
+  btn.textContent = texto;
   btn.disabled = false;
 }
 
@@ -596,17 +768,7 @@ async function searchEbayNew() {
 
 // Lo que recibo, tal y como se va a guardar
 function piezasRecibidas() {
-  const items = selectedList('receive').map(c => ({
-    player: c.player, value: c.value || 0, kind: c.kind
-  }));
-  if (receiveTab === 'new' && newCardReceive.player) {
-    items.push({
-      player: newCardReceive.player,
-      value: newCardReceive.value || 0,
-      kind: newCardReceive.kind
-    });
-  }
-  return items;
+  return receiveSelected;
 }
 
 // Mismo reparto que hace el servidor: proporcional al valor, o a partes iguales
@@ -662,7 +824,8 @@ function updateTotals() {
 function showNewTrade() {
   giveSelected = [];
   receiveSelected = [];
-  newCardReceive = { player: '', year: '', set: '', value: 0, kind: 'card' };
+  nuevaSeq = 0;
+  altaActual = null;
   document.getElementById('give-chips').innerHTML = '';
   document.getElementById('receive-chips').innerHTML = '';
   document.getElementById('give-search').value = '';
@@ -679,7 +842,7 @@ function showNewTrade() {
   document.getElementById('t-notes').value = '';
   document.getElementById('trade-alert').innerHTML = '';
   document.getElementById('cost-split').classList.remove('on');
-  switchNewKind('card');
+  cancelaAlta();
   switchReceiveTab('collection');
   updateTotals();
   document.getElementById('trade-modal').style.display = 'block';
@@ -702,22 +865,17 @@ async function saveTrade() {
     .map(c => ({ card_id: c.card_id, sealed_id: c.sealed_id, item_type: c.item_type,
                  player: c.player, description: c.description, value: c.value }));
 
-  let receive = receiveSelected
-    .filter(c => !c.is_new)
-    .map(c => ({ card_id: c.card_id, sealed_id: c.sealed_id, item_type: c.item_type,
-                 player: c.player, description: c.description, value: c.value }));
-
-  if (receiveTab === 'new' && newCardReceive.player) {
-    receive.push({
-      player: newCardReceive.player,
-      description: document.getElementById('new-set').value.trim(),
-      year: parseInt(document.getElementById('new-year').value) || null,
-      value: newCardReceive.value,
-      item_type: newCardReceive.kind,
-      card_id: null,
-      sealed_id: null
-    });
-  }
+  const receive = receiveSelected.map(c => ({
+    card_id: c.card_id, sealed_id: c.sealed_id, item_type: c.item_type,
+    player: c.player, description: c.description, value: c.value,
+    year: c.year || null, sport: c.sport || null, team: c.team || null,
+    card_number: c.card_number || null, numbering: c.numbering || null,
+    variant: c.variant || null, graded: c.graded || 0,
+    grading_company: c.grading_company || null, grade: c.grade || null,
+    product_type: c.product_type || null,
+    photo_front: c.photo_front || null, photo_back: c.photo_back || null,
+    photo: c.photo || null
+  }));
 
   if (!give.length && !receive.length) {
     alertEl.innerHTML = '<div class="alert alert-error">A&#241;ade al menos una carta o una caja al trade</div>';

@@ -732,26 +732,36 @@ def _reparte_coste(entregado, recibidos):
 
 
 def _alta_recibido(c, item, coste, trade_id, trade_date, user_id):
-    """Da de alta en el inventario una pieza recibida que aún no existe."""
+    """Da de alta en el inventario una pieza recibida que aún no existe.
+
+    Conserva lo que haya salido de la foto (deporte, equipo, numeración,
+    graduación, fotos), de modo que la carta nace completa y no hay que
+    rellenarla después a mano."""
     if (item.get('item_type') or 'card') == 'sealed':
-        c.execute('''
+        c.execute("""
             INSERT INTO sealed_products
                 (user_id, name, sport, year, brand, product_type, quantity,
-                 purchase_price, purchase_date, market_price, status, notes)
-            VALUES (?,?,?,?,?,?,1,?,?,?, 'sealed', ?)
-        ''', (user_id, item.get('player'), item.get('sport'), item.get('year'),
+                 purchase_price, purchase_date, market_price, status, photo, notes)
+            VALUES (?,?,?,?,?,?,1,?,?,?, 'sealed', ?, ?)
+        """, (user_id, item.get('player'), item.get('sport'), item.get('year'),
               item.get('description'), item.get('product_type') or 'other',
-              coste, trade_date, item.get('value'),
-              f'Recibido en trade #{trade_id}'))
+              coste, trade_date, item.get('value'), item.get('photo'),
+              'Recibido en trade #%d' % trade_id))
         return 'sealed', c.lastrowid
-    c.execute('''
+
+    c.execute("""
         INSERT INTO cards
-            (user_id, player, year, sport, team, set_name, purchase_price, purchase_date,
-             market_price, status, notes, traded_in_trade_id)
-        VALUES (?,?,?,?,?,?,?,?,?, 'owned', ?, ?)
-    ''', (user_id, item.get('player'), item.get('year'), item.get('sport'),
-          item.get('team'), item.get('description'), coste, trade_date,
-          item.get('value'), f'Recibido en trade #{trade_id}', trade_id))
+            (user_id, player, year, sport, team, set_name, variant, card_number,
+             numbering, graded, grading_company, grade, photo_front, photo_back,
+             purchase_price, purchase_date, market_price, status, notes, traded_in_trade_id)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'owned', ?, ?)
+    """, (user_id, item.get('player'), item.get('year'), item.get('sport'),
+          item.get('team'), item.get('description'), item.get('variant'),
+          item.get('card_number'), item.get('numbering'),
+          1 if item.get('graded') else 0, item.get('grading_company'), item.get('grade'),
+          item.get('photo_front'), item.get('photo_back'),
+          coste, trade_date, item.get('value'),
+          'Recibido en trade #%d' % trade_id, trade_id))
     return 'card', c.lastrowid
 
 
